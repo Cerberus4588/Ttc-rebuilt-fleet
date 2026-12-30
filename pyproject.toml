@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ttc-rebuild-fleet"
+version = "0.1.0"
+description = "Robot fleet coordination and safety interlocks for the Modernize and Mobilize TTC station rebuild program (simulation-first)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Kezington Hall" }]
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["rebuildfleet*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
