@@ -77,6 +77,17 @@ def main():
     print("\nNight log:")
     for line in report["events"]:
         print(f"  {line}")
+    print("\nHow each robot moved:")
+    for rid, track in report["tracks"].items():
+        legs = [seg for seg in track if seg[2] == "transit"]
+        transit_min = sum(b - a for a, b, kind, _ in track
+                          if kind == "transit")
+        print(f"  {rid}: {len(legs)} trips, {transit_min} min "
+              f"travelling")
+        for a, b, kind, what in track:
+            if kind == "transit":
+                print(f"    {(a // 60) % 24:02d}:{a % 60:02d}-"
+                      f"{(b // 60) % 24:02d}:{b % 60:02d}  {what}")
     print("\nFleet at hand-back:")
     for rid, state in report["robots"].items():
         print(f"  {rid} ({state['type']}): battery "

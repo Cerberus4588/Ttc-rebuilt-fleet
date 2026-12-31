@@ -33,6 +33,14 @@ class RobotType(Enum):
             RobotType.SCANNER: 10.0,
         }[self]
 
+    @property
+    def transit_drain_per_hour(self):
+        """Battery points per hour while travelling between
+        zones: half the working drain - moving, not working,
+        but not free either. A plan that ignores the cost of
+        getting there overstates every robot's night."""
+        return self.drain_per_hour * 0.5
+
 
 class Zone(Enum):
     HUB = "hub"                        # robotics hub + charging

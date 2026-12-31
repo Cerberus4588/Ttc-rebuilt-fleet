@@ -53,11 +53,25 @@ deliberately illegal order to show the interlocks refusing
 it — a plan that cannot refuse a bad order is not a safety
 system.
 
+The robots MOVE through a station layout (`rebuildfleet/
+layout.py`): zones are nodes, the passages between them are
+edges weighted in travel minutes, and a robot must actually
+get to each task — travel time, transit battery drain, and
+the trip home at recall are all simulated. Public zones have
+no edges at all: there is no route through the riders' half
+of the station, and only the track crawler has a route down
+to the track. A task a robot cannot reach in time is flagged
+late in the log, and a fleet that is not physically docked
+by the 05:15 walk-through holds the station closed.
+
 ## Tests
 
 ```
 python -m pytest tests/ -q
 ```
 
-12 tests: one per interlock, scheduler refusal handling,
-the full-night simulation, and the hand-back gate.
+18 tests: one per interlock, scheduler refusal handling,
+the full-night simulation, the hand-back gate, and the
+movement layer (public zones unreachable, crawler-only
+route to the track, travel-time lateness, transit battery,
+docking by the walk-through).
