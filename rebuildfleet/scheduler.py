@@ -14,6 +14,7 @@ docked by the 05:15 walk-through - not just marked docked.
 from .layout import find_path
 from .models import Robot, StationNight, Task, Zone
 from .safety import check_assignment
+from .trains import DEFAULT_SERVICE
 
 WALKTHROUGH_AT = 1755  # 05:15 - hand-back walk-through
 
@@ -68,6 +69,20 @@ class NightPlan:
         events = []
         tracks = {}
         robots = {}
+        # The frame the whole night hangs on: the trains.
+        svc = DEFAULT_SERVICE
+        poss_lo, poss_hi = svc.possession_window()
+        events.append((svc.last_train,
+                       f"{_fmt(svc.last_train)} last train "
+                       f"clears the station"))
+        events.append((poss_lo,
+                       f"{_fmt(poss_lo)} possession opens - "
+                       f"the track is the fleet's until "
+                       f"{_fmt(poss_hi)}"))
+        events.append((poss_hi,
+                       f"{_fmt(poss_hi)} the track must be "
+                       f"clear - first train at "
+                       f"{_fmt(svc.first_train)}"))
         for t in sorted(self.tasks, key=lambda x: x.start):
             robots.setdefault(t.robot.robot_id, t.robot)
         state = {}  # rid -> {"zone": Zone, "free_at": int}
@@ -115,11 +130,19 @@ class NightPlan:
             st["free_at"] = start + t.minutes
 
         # Recall at 05:00: every robot travels home from
-        # wherever it ended its last task.
+        # wherever it ended its last task. A robot leaving
+        # the track clears it on the climb to the platform -
+        # that minute is recorded against the first train.
         docked_at = {}
+        track_clear_at = None
         for rid, r in robots.items():
             st = state[rid]
             depart = max(self.night.recall_at, st["free_at"])
+            if st["zone"] is Zone.TRACK:
+                climb, _r = find_path(Zone.TRACK,
+                                      Zone.PLATFORM_WORK,
+                                      r.rtype)
+                track_clear_at = depart + climb
             moved = self._move(r, st["zone"], Zone.HUB, depart,
                                events, tracks[rid])
             if moved is None:
@@ -134,6 +157,8 @@ class NightPlan:
             f"{_fmt(self.night.recall_at)} recall - fleet "
             f"travelling back to the hub"))
         handback = (bool(inspector) and not late and not failed
+                    and (track_clear_at is None
+                         or track_clear_at <= poss_hi)
                     and all(
                         docked_at.get(rid) is not None
                         and docked_at[rid] <= WALKTHROUGH_AT
@@ -150,8 +175,9 @@ class NightPlan:
         else:
             events.append((WALKTHROUGH_AT,
                 "05:15 hand-back BLOCKED - fleet not fully "
-                "docked or a task ran late; the station does "
-                "not reopen on a promise"))
+                "docked, a task ran late, or the track was "
+                "not clear ahead of the first train; the "
+                "station does not reopen on a promise"))
         events = [text for _m, text in
                   sorted(events, key=lambda e: e[0])]
         return {
@@ -160,6 +186,10 @@ class NightPlan:
             "tasks_refused": len(self.refused),
             "late": late,
             "unreachable": failed,
+            "trains": {"last_train": svc.last_train,
+                       "first_train": svc.first_train,
+                       "possession": (poss_lo, poss_hi),
+                       "track_clear_at": track_clear_at},
             "events": events,
             "tracks": tracks,
             "robots": {rid: {"type": r.rtype.code,

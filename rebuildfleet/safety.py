@@ -7,6 +7,7 @@ These rules are the whole point of the layer: they hold even
 when a human dispatcher is tired at 3 a.m.
 """
 from .models import (PUBLIC_ZONES, WORK_ZONES, RobotType, Zone)
+from .trains import DEFAULT_SERVICE
 
 BATTERY_RESERVE = 20.0  # percent - a robot always keeps this
 
@@ -80,5 +81,23 @@ def check_assignment(task, night):
             v.append(f"{robot.robot_id}: task would leave battery "
                      f"at {after:.0f}% (reserve is "
                      f"{BATTERY_RESERVE:.0f}%)")
+
+    # Rule 8 - the trains themselves. A track occupation is
+    # checked against the actual train movements, not just the
+    # clock: no train may pass during the occupation or inside
+    # the clear margin after it, and the occupation must sit
+    # inside the possession the trains leave behind - last
+    # train plus margin to first train minus margin.
+    if zone is Zone.TRACK:
+        conflict = DEFAULT_SERVICE.track_conflict(task.start,
+                                                  task.end)
+        if conflict is not None:
+            hh, mm = (conflict // 60) % 24, conflict % 60
+            v.append(f"{robot.robot_id}: track occupation "
+                     f"conflicts with the train passing at "
+                     f"{hh:02d}:{mm:02d} - the track belongs to "
+                     f"the trains outside the possession they "
+                     f"leave (last train + 8 min to first "
+                     f"train - 8 min)")
 
     return v

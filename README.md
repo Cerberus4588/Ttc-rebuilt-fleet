@@ -64,6 +64,18 @@ to the track. A task a robot cannot reach in time is flagged
 late in the log, and a fleet that is not physically docked
 by the 05:15 walk-through holds the station closed.
 
+The fleet also works inside a TRAIN SYSTEM (`rebuildfleet/
+trains.py`): trains pass the station on a headway during
+service, the last train clears at 01:22, and the first train
+arrives at 05:30. The possession is derived from the trains
+— last train plus an 8-minute margin to first train minus
+the margin (01:30–05:22) — and a new interlock (Rule 8)
+checks every track occupation against the actual train
+movements: no train may pass during the work or inside the
+margin after it. At recall the simulator records the minute
+the track is physically clear, and the hand-back gate holds
+if that minute is late against the first train.
+
 ## Tests
 
 ```
@@ -74,4 +86,8 @@ python -m pytest tests/ -q
 the full-night simulation, the hand-back gate, and the
 movement layer (public zones unreachable, crawler-only
 route to the track, travel-time lateness, transit battery,
-docking by the walk-through).
+docking by the walk-through). A further 7 tests cover the
+train layer: the derived possession, headway passes, the
+train-conflict interlock on both ends of the night, and
+the demo night clearing the track ahead of the first
+train — 25 in all.

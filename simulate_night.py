@@ -74,6 +74,18 @@ def main():
         for vio in violations:
             print(f"    - {vio}")
     report = plan.simulate(inspector="Crew lead")
+    tr = report["trains"]
+
+    def fmt(m):
+        return f"{(m // 60) % 24:02d}:{m % 60:02d}"
+
+    clear = (fmt(tr["track_clear_at"])
+             if tr["track_clear_at"] is not None else "n/a")
+    print(f"\nTrain system: last train clears "
+          f"{fmt(tr['last_train'])} - possession "
+          f"{fmt(tr['possession'][0])} to "
+          f"{fmt(tr['possession'][1])} - first train "
+          f"{fmt(tr['first_train'])} - track clear at {clear}")
     print("\nNight log:")
     for line in report["events"]:
         print(f"  {line}")
